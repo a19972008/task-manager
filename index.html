@@ -590,7 +590,7 @@
     <div class="modal-body">
       <div class="form-group">
         <label class="form-label">任务名称 *</label>
-        <input class="form-input" id="f-title" placeholder="输入任务名称…" />
+        <input class="form-input" id="f-title" placeholder="输入任务名称…" onblur="autoDetectCategory()" />
       </div>
       <div class="form-group">
         <label class="form-label">描述（可选）</label>
@@ -1066,6 +1066,25 @@ function closeTaskModal() {
   state.editingTaskId = null;
 }
 
+function autoDetectCategory() {
+  const title = document.getElementById('f-title').value.trim();
+  if (!title) return;
+  const catMap = [
+    { id: 'work', keywords: /工作|会议|开会|项目|汇报|报告|方案|提案|客户|合同|邮件|PPT|ppt|演示|出差|培训|面试|招聘|绩效|考核|审批|签字|对接|需求|产品|运营|推广|发布|上线|bug|Bug|代码|开发|测试|部署|review|Review|季度|年终|总结|计划|预算|报销|发票/ },
+    { id: 'study', keywords: /学习|看书|读书|作业|课程|考试|复习|背单词|练习|刷题|笔记|论文|研究|调研|课|学|考|证书|资格|英语|数学|编程|技术/ },
+    { id: 'health', keywords: /健身|运动|医院|健康|跑步|锻炼|游泳|瑜伽|体检|看病|复诊|拿药|配药|牙|眼|血压|体重|减肥|散步|骑车|打球|健身房|诊所|挂号/ },
+    { id: 'life', keywords: /买|购|洗|送|修|收|还|交|缴|办|取|寄|快递|超市|菜|饭|吃|水|电|燃气|物业|银行|存款|转账|理财|保险|车|加油|停车|驾照|护照|签证|机票|酒店|旅游|搬家|装修|家具|家电|孩子|学校|校服|接送|幼儿园|打扫|整理|收纳|垃圾|宠物|遛狗/ },
+  ];
+  const sel = document.getElementById('f-cat');
+  if (!sel) return;
+  for (const c of catMap) {
+    if (c.keywords.test(title)) {
+      const found = state.categories.find(sc => sc.id === c.id);
+      if (found) { sel.value = found.id; break; }
+    }
+  }
+}
+
 function toggleRemindOptions() {
   const on = document.getElementById('f-remind').checked;
   document.getElementById('remind-options').style.display = on ? 'block' : 'none';
@@ -1283,13 +1302,26 @@ function parseQuickInput(text) {
     title = title.replace(/后天/gi, '').trim();
   }
 
-  // Category keywords
+  // Category keywords - smart auto classification
   const catMap = [
-    { keywords: /工作|会议|项目|汇报|报告|开会/, id: 'work' },
-    { keywords: /学习|看书|作业|课程|考试/, id: 'study' },
-    { keywords: /健身|运动|医院|健康|跑步/, id: 'health' },
-    { keywords: /买|洗|送|修|家|生活|超市|快递/, id: 'life' },
+    {
+      id: 'work',
+      keywords: /工作|会议|开会|项目|汇报|报告|方案|提案|客户|合同|邮件|PPT|ppt|演示|出差|培训|面试|招聘|绩效|考核|审批|签字|对接|需求|产品|运营|推广|发布|上线|bug|Bug|代码|开发|测试|部署|review|Review|季度|年终|总结|计划|预算|报销|发票/
+    },
+    {
+      id: 'study',
+      keywords: /学习|看书|读书|作业|课程|考试|复习|背单词|练习|刷题|笔记|论文|研究|调研|培训|课|学|考|试|证书|资格|英语|数学|编程|技术/
+    },
+    {
+      id: 'health',
+      keywords: /健身|运动|医院|健康|跑步|锻炼|游泳|瑜伽|体检|看病|复诊|拿药|配药|牙|眼|血压|体重|减肥|散步|骑车|打球|健身房|诊所|挂号/
+    },
+    {
+      id: 'life',
+      keywords: /买|购|洗|送|修|收|还|交|缴|办|取|寄|快递|超市|菜|饭|吃|水|电|燃气|物业|银行|存款|转账|理财|保险|车|加油|停车|驾照|护照|签证|机票|酒店|旅游|搬家|装修|家具|家电|孩子|学校|校服|接送|幼儿园|打扫|整理|收纳|垃圾|宠物|遛狗/
+    },
   ];
+  // Match against original text for better accuracy
   for (const c of catMap) {
     if (c.keywords.test(text)) {
       const found = state.categories.find(sc => sc.id === c.id);
